@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>LocalDrop Chat</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="lock" hidden>
+  <div class="brand">🔒 Enter PIN</div>
+  <input id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+  <small id="pinErr"></small>
+</div>
+
+<div id="app">
+  <aside id="side">
+    <div class="brand" id="brand">LocalDrop Chat</div>
+    <button class="pri" id="newChat">＋ New Chat</button>
+    <small>Chat history (stored only in this browser)</small>
+    <div id="history"></div>
+    <button id="openSettings">⚙ Settings &amp; Privacy</button>
+  </aside>
+
+  <main>
+    <section id="qrScreen">
+      <h2 id="qrTitle">Scan to join</h2>
+      <div id="bigQR"></div>
+      <small id="qrStatus">Preparing room…</small>
+      <div class="link">
+        <input id="bigLink" readonly>
+        <button id="bigCopy">Copy</button>
+      </div>
+      <button id="qrMenu">☰ History</button>
+    </section>
+
+    <section id="chat" hidden>
+      <header>
+        <button id="menu">☰</button>
+        <h1 id="title">Chat</h1>
+        <button id="online">● 1 online</button>
+        <button id="share">QR / Share</button>
+      </header>
+      <div id="banner" hidden><span id="bannerTxt">Viewing history (read-only)</span><button id="backLive">Back to live</button></div>
+      <div id="msgs"></div>
+      <div id="typing"></div>
+      <div class="clipbar">
+        <input id="clipIn" placeholder="⚡ Clipboard sync — paste text or a link here to push it to everyone">
+        <button id="clipBtn">Sync</button>
+      </div>
+      <div class="composer" id="composer">
+        <button id="attach" title="Send files">📎</button>
+        <input type="file" id="fileIn" multiple hidden>
+        <input id="input" placeholder="Message… (drop files or Ctrl+V images anywhere)" autocomplete="off">
+        <button class="pri" id="send">Send</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="drop" hidden>Drop files to send</div>
+<div id="toast"></div>
+
+<div class="drawer" id="peersDrawer" hidden>
+  <div class="row"><h2>Connected</h2><button id="closePeers">✕</button></div>
+  <div id="peersList"></div>
+</div>
+
+<div class="modal" id="shareModal" hidden>
+  <div class="card">
+    <h2>Invite to this room</h2>
+    <div id="shareQR"></div>
+    <div class="row"><input id="shareLink" readonly><button id="shareCopy">Copy link</button></div>
+    <button id="closeShare">Close</button>
+  </div>
+</div>
+
+<div class="modal" id="settingsModal" hidden>
+  <div class="card">
+    <h2>Settings &amp; Privacy</h2>
+    <label><small>Nickname</small><input id="nick" maxlength="24"></label>
+    <label><small>Auto-delete history after</small>
+      <select id="retention"></select>
+    </label>
+    <div><small>4-digit PIN lock</small>
+      <div class="row"><input id="pinSet" type="password" inputmode="numeric" maxlength="4" placeholder="••••"><button id="pinSave">Set PIN</button><button id="pinOff">Remove</button></div>
+    </div>
+    <div class="row"><button id="expTxt">Export .txt</button><button id="expJson">Export .json</button></div>
+    <button class="dng" id="burn">🔥 Burn / Wipe all data</button>
+    <button id="closeSettings">Close</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="transfer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
