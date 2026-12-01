@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instant Serverless P2P Chat</title>
+    <!-- PeerJS और QR Code लाइब्रेरी -->
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
+        
+        /* मुख्य QR स्क्रीन */
+        #qr-screen {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100%; text-align: center; padding: 20px;
+        }
+        #qrcode { background: white; padding: 15px; border-radius: 12px; margin: 20px 0; }
+        
+        /* चैट स्क्रीन */
+        #chat-screen { display: none; flex-direction: column; height: 100%; }
+        
+        /* हेडर और कोने में शेयर/QR बटन */
+        header {
+            background: #1e293b; padding: 12px 20px; display: flex;
+            justify-content: space-between; align-items: center; border-bottom: 1px solid #334155;
+        }
+        .badge { background: #3b82f6; padding: 4px 10px; border-radius: 20px; font-size: 12px; }
+        #share-btn {
+            background: #10b981; color: white; border: none; padding: 8px 14px;
+            border-radius: 8px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 6px;
+        }
+
+        /* चैट एरिया */
+        #messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .msg { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 15px; word-wrap: break-word; }
+        .msg.me { background: #2563eb; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .msg.other { background: #334155; align-self: flex-start; border-bottom-left-radius: 2px; }
+        .msg .sender { font-size: 11px; opacity: 0.7; margin-bottom: 4px; display: block; }
+        .sys-msg { text-align: center; font-size: 12px; color: #94a3b8; margin: 5px 0; }
+
+        /* इनपुट बॉक्स */
+        #input-area { display: flex; padding: 12px; background: #1e293b; gap: 10px; }
+        input {
+            flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #475569;
+            background: #0f172a; color: white; font-size: 16px; outline: none;
+        }
+        button#send-btn {
+            background: #3b82f6; color: white; border: none; padding: 0 20px;
+            border-radius: 8px; font-weight: bold; cursor: pointer;
+        }
+
+        /* कोने में QR पॉपअप (Modal) */
+        #qr-modal {
+            display: none; position: fixed; top: 60px; right: 20px;
+            background: #1e293b; border: 1px solid #475569; padding: 15px;
+            border-radius: 12px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 100;
+        }
+        #modal-qrcode { background: white; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. शुरुआती QR स्क्रीन (सिर्फ होस्ट के लिए) -->
+    <div id="qr-screen">
+        <h2>चैट शुरू करने के लिए QR स्कैन करें</h2>
+        <p style="color: #94a3b8;">Google Lens या किसी भी स्कैनर से स्कैन करें। कोई डेटा सेव नहीं होगा।</p>
+        <div id="qrcode"></div>
+        <p id="status-text" style="color: #38bdf8;">रूम तैयार हो रहा है...</p>
+    </div>
+
+    <!-- 2. मुख्य चैट स्क्रीन -->
+    <div id="chat-screen">
+        <header>
+            <div>
+                <strong>Zero-Server Chat</strong>
+                <span class="badge" id="my-id-badge">ID: ...</span>
+                <span class="badge" id="user-count" style="background:#64748b;">1 Online</span>
+            </div>
+            <button id="share-btn" onclick="toggleModal()">📷 QR / Share</button>
+        </header>
+
+        <!-- कोने वाला QR पॉपअप -->
+        <div id="qr-modal">
+            <div id="modal-qrcode"></div>
+            <small style="color:#cbd5e1;">और लोगों को जोड़ने के लिए स्कैन करें</small>
+        </div>
+
+        <div id="messages"></div>
+
+        <div id="input-area">
+            <input type="text" id="msg-input" placeholder="मैसेज लिखें..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button id="send-btn" onclick="sendMessage()">भेजें</button>
+        </div>
+    </div>
+
+<script>
+    // हर यूजर की एक रैंडम यूनिक चैट ID
+    const myShortId = "User-" + Math.floor(1000 + Math.random() * 9000);
+    document.getElementById('my-id-badge').innerText = myShortId;
+
+    const urlParams = new URLSearchParams(window.location.hash.substring(1));
+    const hostId = urlParams.get('room'); // URL से चेक करें कि यह गेस्ट है या होस्ट
+
+    const peer = new Peer(); // नया P2P नोड बनाएं
+    let connections = []; // होस्ट के पास जुड़े सभी लोगों की लिस्ट
+    let hostConn = null;  // गेस्ट का होस्ट के साथ कनेक्शन
+    let shareUrl = "";
+
+    peer.on('open', (id) => {
+        if (!hostId) {
+            // === यह लैपटॉप (HOST) है ===
+            shareUrl = window.location.href.split('#')[0] + '#room=' + id;
+            new QRCode(document.getElementById("qrcode"), { text: shareUrl, width: 220, height: 220 });
+            new QRCode(document.getElementById("modal-qrcode"), { text: shareUrl, width: 150, height: 150 });
+            document.getElementById('status-text').innerText = "स्कैन होने का इंतज़ार है...";
+        } else {
+            // === यह मोबाइल/गेस्ट (GUEST) है ===
+            shareUrl = window.location.href;
+            new QRCode(document.getElementById("modal-qrcode"), { text: shareUrl, width: 150, height: 150 });
+            switchToChat();
+            addSystemMsg("रूम से जुड़ रहे हैं...");
+
+            hostConn = peer.connect(hostId);
+            hostConn.on('open', () => {
+                addSystemMsg("आप चैट से जुड़ गए हैं!");
+                hostConn.send({ type: 'join', sender: myShortId });
+            });
+            hostConn.on('data', (data) => handleIncomingData(data));
+            hostConn.on('close', () => addSystemMsg("⚠️ होस्ट ने चैट बंद कर दी है। सब खत्म!"));
+        }
+    });
+
+    // होस्ट के पास जब कोई नया व्यक्ति QR स्कैन करके जुड़े
+    peer.on('connection', (conn) => {
+        connections.push(conn);
+        switchToChat(); // पहला व्यक्ति जुड़ते ही बड़ा QR हटेगा और चैट खुल जाएगी
+        updateUserCount();
+
+        conn.on('data', (data) => {
+            handleIncomingData(data);
+            // होस्ट इस मैसेज को बाकी सभी जुड़े हुए लोगों को भेज देगा (ग्रुप चैट के लिए)
+            broadcast(data, conn);
+        });
+
+        conn.on('close', () => {
+            connections = connections.filter(c => c !== conn);
+            updateUserCount();
+            const leaveMsg = { type: 'sys', text: 'एक यूजर चैट छोड़कर चला गया।' };
+            addSystemMsg(leaveMsg.text);
+            broadcast(leaveMsg);
+        });
+    });
+
+    function switchToChat() {
+        document.getElementById('qr-screen').style.display = 'none';
+        document.getElementById('chat-screen').style.display = 'flex';
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('msg-input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        const msgData = { type: 'chat', sender: myShortId, text: text };
+        renderMessage(msgData, true);
+        input.value = '';
+
+        if (!hostId) {
+            // होस्ट सबको भेजेगा
+            broadcast(msgData);
+        } else if (hostConn && hostConn.open) {
+            // गेस्ट होस्ट को भेजेगा
+            hostConn.send(msgData);
+        }
+    }
+
+    function handleIncomingData(data) {
+        if (data.type === 'join') {
+            const text = `${data.sender} चैट में शामिल हुए`;
+            addSystemMsg(text);
+            if (!hostId) broadcast({ type: 'sys', text: text });
+        } else if (data.type === 'sys') {
+            addSystemMsg(data.text);
+        } else if (data.type === 'chat') {
+            renderMessage(data, false);
+        }
+    }
+
+    // होस्ट द्वारा सभी को मैसेज भेजने का फंक्शन
+    function broadcast(data, excludeConn = null) {
+        connections.forEach(c => {
+            if (c !== excludeConn && c.open) {
+                c.send(data);
+            }
+        });
+        updateUserCount();
+    }
+
+    function renderMessage(data, isMe) {
+        const box = document.getElementById('messages');
+        const div = document.createElement('div');
+        div.className = 'msg ' + (isMe ? 'me' : 'other');
+        div.innerHTML = `<span class="sender">${isMe ? 'आप (' + data.sender + ')' : data.sender}</span>${escapeHTML(data.text)}`;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function addSystemMsg(text) {
+        const box = document.getElementById('messages');
+        const div = document.createElement('div');
+        div.className = 'sys-msg';
+        div.innerText = text;
+        box.appendChild(div);
+    }
+
+    function updateUserCount() {
+        document.getElementById('user-count').innerText = (connections.length + 1) + " Online";
+    }
+
+    function toggleModal() {
+        const modal = document.getElementById('qr-modal');
+        modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function escapeHTML(str) {
+        return str.replace(/[&<>'"]/g, tag => ({ '&': '&', '<': '<', '>': '>', "'": ''', '"': '"' }[tag]));
+    }
+</script>
+</body>
+</html>
