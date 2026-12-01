@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="amoled-cyber" data-font="sans" data-size="md" data-density="cozy" data-bubble="modern">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="description" content="ZeroChat — Zero-backend peer-to-peer WebRTC chat, unlimited file transfer, screen sharing, whiteboard, and E2EE suite for GitHub Pages." />
+
+  <!-- Local Content Security Policy (Feature 132) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self' wss://0.peerjs.com https://0.peerjs.com wss://*.peerjs.com https://*.peerjs.com stun: turn:; worker-src 'self' blob:; frame-src 'self' blob: data:;" />
+
+  <title>ZeroChat — Zero-Backend P2P Suite</title>
+
+  <!-- Relative GitHub Pages PWA & Stylesheet Links (Features 153, 195) -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000000'/%3E%3Ccircle cx='22' cy='24' r='6' fill='%2300f0ff'/%3E%3Ccircle cx='42' cy='40' r='6' fill='%2310b981'/%3E%3Cpath d='M26 27 L38 37' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css" />
+  <style id="customUserCss"></style>
+
+  <!-- PeerJS 1.5.5 & QRCodeJS 1.0.0 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+</head>
+<body>
+  <!-- Inline Crisp SVG Icon Sprite System (Feature 196: Zero external icon CDN failures) -->
+  <svg class="hidden" aria-hidden="true">
+    <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="3" y1="12" x2="21" y2="12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-emoji" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+  </svg>
+
+  <!-- WebRTC Unsupported Fallback Screen (Feature 197) -->
+  <div id="webrtcUnsupportedScreen" class="lock-screen hidden" role="alert">
+    <h2>WebRTC Not Supported</h2>
+    <p style="max-width:420px;text-align:center;color:var(--text-secondary);">
+      Your current browser does not expose <code>RTCPeerConnection</code> or <code>indexedDB</code>. Please open ZeroChat in Chrome, Edge, Firefox, Brave, or Safari over HTTPS.
+    </p>
+  </div>
+
+  <!-- 4-Digit Local App PIN Lock Screen (Features 121, 123) -->
+  <div id="pinLockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-label="App PIN Lock">
+    <div class="brand-logo-box" style="width:52px;height:52px;">
+      <svg width="26" height="26"><use href="#i-lock"/></svg>
+    </div>
+    <h2 id="pinLockTitle">ZeroChat Locked</h2>
+    <p id="pinLockSubtitle" style="font-size:0.84rem;color:var(--text-secondary);">Enter your 4-digit PIN to unlock local history</p>
+    <div class="pin-dots" id="pinDots">
+      <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+    </div>
+    <div class="pin-keypad" id="pinKeypad">
+      <button type="button" class="pin-key" data-digit="1">1</button>
+      <button type="button" class="pin-key" data-digit="2">2</button>
+      <button type="button" class="pin-key" data-digit="3">3</button>
+      <button type="button" class="pin-key" data-digit="4">4</button>
+      <button type="button" class="pin-key" data-digit="5">5</button>
+      <button type="button" class="pin-key" data-digit="6">6</button>
+      <button type="button" class="pin-key" data-digit="7">7</button>
+      <button type="button" class="pin-key" data-digit="8">8</button>
+      <button type="button" class="pin-key" data-digit="9">9</button>
+      <button type="button" class="pin-key" data-action="clear" style="font-size:0.9rem;">CLR</button>
+      <button type="button" class="pin-key" data-digit="0">0</button>
+      <button type="button" class="pin-key" data-action="back" style="font-size:0.95rem;">⌫</button>
+    </div>
+  </div>
+
+  <!-- Panic Disguise Screen (Feature 124: Press Esc twice) -->
+  <div id="panicDisguiseScreen" class="panic-screen hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:12px;">
+      <h2 style="font-size:1.1rem;font-weight:700;">Quick Scratchpad — Daily Notes</h2>
+      <button type="button" id="exitPanicBtn" style="padding:6px 12px;border:1px solid #d1d5db;border-radius:6px;background:#f9fafb;cursor:pointer;">Return</button>
+    </div>
+    <textarea style="flex:1;width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:14px;font-size:0.95rem;resize:none;outline:none;" placeholder="Type meeting notes or quick calculations here...">1. Review quarterly project milestones
+2. Check Wi-Fi router channel bandwidth (5GHz recommended)
+3. Backup local documentation before Friday</textarea>
+  </div>
+
+  <!-- Full-Window Drag & Drop Overlay (Feature 44) -->
+  <div id="dropOverlay" class="drop-overlay hidden">
+    <svg width="56" height="56"><use href="#i-clip"/></svg>
+    <div id="dropOverlayText">Drop Any Files or Folders Here (Unlimited Size)</div>
+    <div style="font-size:0.84rem;color:var(--text-secondary);">Direct chunked P2P stream • Zero size limit</div>
+  </div>
+
+  <!-- Mobile Drawer Backdrop -->
+  <div id="mobileBackdrop" class="mobile-backdrop"></div>
+
+  <!-- ========================================================================
+       THREE-PANE MAIN WORKSPACE SHELL
+       ======================================================================== -->
+  <div id="appShell" class="app-shell">
+    <!-- LEFT SIDEBAR: Sessions History, Search, Storage Quota & Profile -->
+    <aside id="sidebarLeft" class="sidebar-left" aria-label="Chat Sessions">
+      <div id="leftSidebarResizer" class="sidebar-resizer" title="Drag to resize"></div>
+
+      <div class="sidebar-header">
+        <div class="brand-mark">
+          <div class="brand-logo-box">
+            <svg width="18" height="18"><use href="#i-qr"/></svg>
+          </div>
+          <div>
+            <div class="brand-title">
+              <span data-i18n="appName">ZeroChat</span>
+              <span class="version-pill">v4.2</span>
+            </div>
+            <div style="font-size:0.7rem;color:var(--text-muted);">Zero-Server WebRTC</div>
+          </div>
+        </div>
+        <button type="button" id="newChatBtn" class="btn btn-primary" title="New Room (Ctrl+N)">
+          <svg width="15" height="15"><use href="#i-plus"/></svg>
+          <span data-i18n="newChat">New Chat</span>
+        </button>
+      </div>
+
+      <div class="sidebar-search-box">
+        <div class="search-input-wrap">
+          <svg width="15" height="15"><use href="#i-search"/></svg>
+          <input type="search" id="globalSearchInput" class="search-input" placeholder="Search messages, files, rooms..." autocomplete="off" />
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button type="button" id="toggleIncognitoBtn" class="btn" style="flex:1;font-size:0.74rem;min-height:30px;" title="RAM-only session">
+            <svg width="13" height="13"><use href="#i-eye-off"/></svg>
+            <span>Incognito</span>
+          </button>
+          <button type="button" id="openVaultQuickBtn" class="btn" style="flex:1;font-size:0.74rem;min-height:30px;">
+            <span>Files Vault</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Historical & Active Sessions List (Features 22-25, 33-35) -->
+      <div id="sessionsList" class="sessions-list" role="list">
+        <div class="system-event" style="margin-top:20px;">Initializing ZeroChatDB...</div>
+      </div>
+
+      <!-- Storage Quota Meter & User Profile Card (Features 27, 186-187, 192) -->
+      <div class="sidebar-footer">
+        <div class="storage-meter-box">
+          <div class="storage-meter-header">
+            <span id="storageMeterText">0.0 MB used</span>
+            <span id="autoCleanCountdown">Auto-clean: 5d</span>
+          </div>
+          <div class="progress-track">
+            <div id="storageProgressFill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="profile-card">
+          <div class="profile-info" id="editProfileTrigger" style="cursor:pointer;" title="Click to edit nickname & status">
+            <div id="myAvatarCircle" class="avatar-circle" style="background:var(--accent-soft);color:var(--accent);">
+              <span id="myAvatarInitials">ZC</span>
+              <span id="myStatusDot" class="status-dot"></span>
+            </div>
+            <div style="min-width:0;">
+              <div id="myNicknameDisplay" style="font-size:0.84rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">User-0000</div>
+              <div id="myStatusDisplay" style="font-size:0.72rem;color:var(--text-secondary);">🟢 Available</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:2px;">
+            <button type="button" id="lockAppNowBtn" class="icon-btn" title="Lock App PIN">
+              <svg width="16" height="16"><use href="#i-lock"/></svg>
+            </button>
+            <button type="button" id="openSettingsBtn" class="icon-btn" title="Settings & Themes">
+              <svg width="16" height="16"><use href="#i-settings"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER PANE: Topbar, Clipboard Sync, QR Lobby, Message Feed & Composer -->
+    <main class="chat-main">
+      <div id="wallpaperLayer" class="wallpaper-layer"></div>
+
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="toggleLeftSidebarBtn" class="icon-btn" title="Toggle Sessions Sidebar">
+            <svg width="18" height="18"><use href="#i-menu"/></svg>
+          </button>
+          <div class="room-meta">
+            <div class="room-title-row">
+              <span id="activeRoomTitle" class="room-title" title="Click to rename room">Room #ZC-INIT</span>
+              <span id="connModeBadge" class="badge wan">Initializing...</span>
+              <span id="e2eeBadge" class="badge e2ee hidden">🔒 E2EE</span>
+              <span id="incognitoBadge" class="badge incognito hidden">🕵️ RAM-Only</span>
+            </div>
+            <div id="activeRoomTopic" class="room-subline">Direct P2P Encrypted Workspace • Click to set topic</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" id="chatFilterToggleBtn" class="icon-btn" title="Search & Filter Messages (Ctrl+K)">
+            <svg width="17" height="17"><use href="#i-search"/></svg>
+          </button>
+          <button type="button" id="screenShareBtn" class="icon-btn" title="Share Screen Live">
+            <svg width="17" height="17"><use href="#i-screen"/></svg>
+          </button>
+          <button type="button" id="openWhiteboardBtn" class="icon-btn" title="Collaborative Whiteboard">
+            <svg width="17" height="17"><use href="#i-pen"/></svg>
+          </button>
+          <!-- Corner Floating QR / Share Button (Feature 5) -->
+          <button type="button" id="cornerQrShareBtn" class="btn btn-primary" style="padding:6px 11px;min-height:34px;" title="Show Room QR & Share Link">
+            <svg width="16" height="16"><use href="#i-qr"/></svg>
+            <span>QR / Share</span>
+          </button>
+          <button type="button" id="toggleRightSidebarBtn" class="icon-btn" title="Toggle Peers & Tools">
+            <svg width="18" height="18"><use href="#i-users"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- In-Chat Search & Message Type Filter Strip (Features 87-88) -->
+      <div id="inChatSearchBar" class="clipboard-sync-bar hidden">
+        <input type="text" id="inChatSearchInput" placeholder="Filter messages in this room..." />
+        <select id="inChatFilterSelect" class="btn" style="min-height:30px;padding:0 8px;">
+          <option value="all">All</option>
+          <option value="text">Text Only</option>
+          <option value="files">Files & Media</option>
+          <option value="links">Links</option>
+          <option value="starred">Starred ★</option>
+        </select>
+        <button type="button" id="closeInChatSearchBtn" class="icon-btn" style="width:28px;height:28px;">
+          <svg width="15" height="15"><use href="#i-close"/></svg>
+        </button>
+      </div>
+
+      <!-- Universal Clipboard Sync Bar (Feature 85) -->
+      <div class="clipboard-sync-bar">
+        <span style="font-weight:700;color:var(--accent);white-space:nowrap;font-size:0.75rem;">📋 CLIPBOARD SYNC:</span>
+        <input type="text" id="universalClipboardInput" placeholder="Paste text or URL here to sync across all connected devices..." />
+        <button type="button" id="copySyncedClipboardBtn" class="btn" style="min-height:28px;padding:3px 9px;font-size:0.75rem;">
+          <svg width="13" height="13"><use href="#i-copy"/></svg>
+          <span>Copy</span>
+        </button>
+      </div>
+
+      <!-- Pinned Message Banner (Feature 79) -->
+      <div id="pinnedMessageBanner" class="pinned-banner hidden">
+        <span id="pinnedMessageText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📌 Pinned message</span>
+        <button type="button" id="unpinMessageBtn" class="icon-btn" style="width:24px;height:24px;" title="Unpin">
+          <svg width="13" height="13"><use href="#i-close"/></svg>
+        </button>
+      </div>
+
+      <!-- Live Screen Share Stage (Features 99-100) -->
+      <div id="screenShareStage" class="hidden" style="background:#000;border-bottom:1px solid var(--border-strong);position:relative;max-height:42dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:4;">
+        <video id="remoteScreenVideo" autoplay playsinline style="max-width:100%;max-height:36dvh;object-fit:contain;"></video>
+        <div style="position:absolute;top:8px;right:8px;display:flex;gap:6px;">
+          <span id="screenShareLabel" class="badge lan">🖥️ Live Screen</span>
+          <button type="button" id="pipScreenBtn" class="btn" style="min-height:28px;padding:2px 8px;font-size:0.74rem;">PiP</button>
+          <button type="button" id="stopScreenShareBtn" class="btn btn-danger" style="min-height:28px;padding:2px 8px;font-size:0.74rem;">Stop</button>
+        </div>
+      </div>
+
+      <!-- CENTRAL QR STARTUP LOBBY (Features 3-7, 189-190) -->
+      <section id="qrStartupLobby" class="qr-lobby" aria-label="Room QR Code Lobby">
+        <div class="qr-card">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge wan">P2P HOST READY</span>
+            <span id="lobbyFingerprintBadge" class="badge">🛡️ ----</span>
+          </div>
+          <h1 style="font-size:1.2rem;font-weight:800;" data-i18n="scanQrToJoin">Scan QR Code to Join Instantly</h1>
+          <p style="font-size:0.82rem;color:var(--text-secondary);" data-i18n="waitingForGuests">
+            Waiting for first guest to scan & connect... This QR hides automatically on connection.
+          </p>
+
+          <div id="startupQrFrame" class="qr-frame">
+            <div id="startupQrCanvas" aria-label="Room Join QR Code"></div>
+          </div>
+
+          <div id="startupRoomUrlText" class="qr-room-code selectable">Generating Room Link...</div>
+
+          <div class="qr-actions-grid">
+            <button type="button" id="lobbyCopyLinkBtn" class="btn btn-primary">
+              <svg width="15" height="15"><use href="#i-copy"/></svg>
+              <span data-i18n="copyLink">Copy Room Link</span>
+            </button>
+            <button type="button" id="lobbyShareBtn" class="btn">
+              <svg width="15" height="15"><use href="#i-share"/></svg>
+              <span data-i18n="shareRoom">Share</span>
+            </button>
+            <button type="button" id="lobbyScanCameraBtn" class="btn">
+              <svg width="15" height="15"><use href="#i-scan"/></svg>
+              <span data-i18n="scanCamera">Scan QR Camera</span>
+            </button>
+            <button type="button" id="lobbySkipToChatBtn" class="btn" title="Open chat immediately">
+              <span>Enter Chat →</span>
+            </button>
+          </div>
+
+          <div style="font-size:0.74rem;color:var(--text-muted);background:var(--bg-surface-2);padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);width:100%;">
+            💡 <strong>LAN Speed Tip:</strong> Connect both devices to the same Wi-Fi or Mobile Hotspot for direct local speeds up to 50+ MB/s.
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIVE CHAT MESSAGES FEEDPORT -->
+      <section id="messagesViewport" class="messages-viewport hidden" aria-live="polite"></section>
+
+      <!-- Floating Scroll to Bottom Button (Feature 89) -->
+      <button type="button" id="scrollToBottomBtn" class="scroll-bottom-btn hidden">
+        <span>↓ New Messages</span>
+        <span id="unreadCountBadge" class="badge lan">0</span>
+      </button>
+
+      <!-- Real-Time Typing Indicator (Feature 76) -->
+      <div id="typingIndicatorBar" class="typing-bar"></div>
+
+      <!-- Active File Transfers Queue Panel (Features 46-50) -->
+      <div id="transferQueuePanel" class="transfer-queue-panel hidden"></div>
+
+      <!-- Reply / Quote Preview Strip (Feature 68) -->
+      <div id="replyPreviewStrip" class="reply-preview-strip hidden">
+        <div style="min-width:0;">
+          <span style="color:var(--accent);font-weight:700;">Replying to <span id="replyTargetAuthor">User</span>:</span>
+          <span id="replyTargetSnippet" style="color:var(--text-secondary);margin-left:6px;"></span>
+        </div>
+        <button type="button" id="cancelReplyBtn" class="icon-btn" style="width:26px;height:26px;">
+          <svg width="14" height="14"><use href="#i-close"/></svg>
+        </button>
+      </div>
+
+      <!-- @Mention & /Slash Autocomplete Popover (Features 74, 86, 94) -->
+      <div id="autocompletePopup" class="glass hidden" style="margin:0 14px 6px;border-radius:var(--radius-md);padding:6px;max-height:170px;overflow-y:auto;z-index:12;"></div>
+
+      <!-- MESSAGE COMPOSER BAR -->
+      <footer class="composer-wrap">
+        <input type="file" id="filePickerInput" multiple class="hidden" />
+        <input type="file" id="folderPickerInput" webkitdirectory directory multiple class="hidden" />
+
+        <button type="button" id="attachFileBtn" class="icon-btn" title="Send Unlimited Files">
+          <svg width="19" height="19"><use href="#i-clip"/></svg>
+        </button>
+
+        <button type="button" id="viewOnceToggleBtn" class="icon-btn" title="Toggle View-Once (1x) Self-Destruct Message">
+          <span style="font-family:var(--font-mono);font-size:0.76rem;font-weight:800;">1x</span>
+        </button>
+
+        <div class="composer-box">
+          <button type="button" id="emojiPickerToggleBtn" class="icon-btn" style="width:30px;height:30px;" title="Emoji Picker">
+            <svg width="18" height="18"><use href="#i-emoji"/></svg>
+          </button>
+          <textarea id="messageInput" class="composer-textarea" rows="1" placeholder="Type a message, @mention, /command, or paste files..."></textarea>
+        </div>
+
+        <!-- Push-to-Talk Walkie-Talkie Button (Features 96-97) -->
+        <button type="button" id="walkieTalkieBtn" class="icon-btn" title="Hold to Record Walkie-Talkie Voice Note">
+          <svg width="19" height="19"><use href="#i-mic"/></svg>
+        </button>
+
+        <button type="button" id="sendMessageBtn" class="btn btn-primary" style="min-height:40px;padding:0 15px;" title="Send Message">
+          <svg width="17" height="17"><use href="#i-send"/></svg>
+        </button>
+      </footer>
+      <div class="composer-footer-meta">
+        <span id="composerHintText">Markdown, **bold**, `code`, ||spoiler||, /help</span>
+        <span id="charCounterText">0 chars</span>
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: Connected Peers, Collaboration Tools & Files Vault -->
+    <aside id="sidebarRight" class="sidebar-right" aria-label="Peers and Collaboration Tools">
+      <div class="tabs-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-right-tab="peers" role="tab">Peers (<span id="peerCountBadge">1</span>)</button>
+        <button type="button" class="tab-btn" data-right-tab="tools" role="tab">Tools</button>
+        <button type="button" class="tab-btn" data-right-tab="vault" role="tab">Vault</button>
+      </div>
+
+      <!-- Tab 1: Connected Peers & Host Controls (Features 10-20, 125-129) -->
+      <div id="rightTabPeers" class="tab-panel">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" id="roomLockToggleBtn" class="btn" style="flex:1;font-size:0.75rem;min-height:32px;">
+            <svg width="13" height="13"><use href="#i-lock"/></svg>
+            <span id="roomLockBtnLabel">Lock Room</span>
+          </button>
+          <button type="button" id="webrtcStatsBtn" class="btn" style="font-size:0.75rem;min-height:32px;">
+            <span>📊 Stats</span>
+          </button>
+        </div>
+
+        <div id="hostModerationBar" class="glass" style="padding:8px 10px;border-radius:var(--radius-md);font-size:0.76rem;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-weight:700;color:var(--accent);">Host Controls</div>
+          <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+            <span>Knock-to-Join Approval</span>
+            <input type="checkbox" id="knockToJoinCheck" />
+          </label>
+          <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+            <span>Slow Mode (5s cooldown)</span>
+            <input type="checkbox" id="slowModeCheck" />
+          </label>
+          <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+            <span>Announcement Read-Only</span>
+            <input type="checkbox" id="readOnlyRoomCheck" />
+          </label>
+        </div>
+
+        <div id="peersListContainer" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+        <button type="button" id="leaveAndWipeBtn" class="btn btn-danger" style="margin-top:auto;width:100%;">
+          <svg width="14" height="14"><use href="#i-trash"/></svg>
+          <span data-i18n="leaveWipe">Leave & Wipe Session</span>
+        </button>
+      </div>
+
+      <!-- Tab 2: Real-Time Collaboration & Utility Tools (Features 101-115) -->
+      <div id="rightTabTools" class="tab-panel hidden">
+        <div class="tools-grid">
+          <button type="button" class="tool-tile" data-tool="whiteboard">🎨 Whiteboard</button>
+          <button type="button" class="tool-tile" data-tool="poll">📊 Live Poll</button>
+          <button type="button" class="tool-tile" data-tool="notepad">📝 Live Notepad</button>
+          <button type="button" class="tool-tile" data-tool="todo">✅ Shared To-Do</button>
+          <button type="button" class="tool-tile" data-tool="pomodoro">⏱️ Group Timer</button>
+          <button type="button" class="tool-tile" data-tool="splitbill">💸 Split Bill</button>
+          <button type="button" class="tool-tile" data-tool="dice">🎲 Dice & Coin</button>
+          <button type="button" class="tool-tile" data-tool="location">📍 Location Pin</button>
+          <button type="button" class="tool-tile" data-tool="qrgen">🔲 QR Maker</button>
+          <button type="button" class="tool-tile" data-tool="devutil">🧩 Base64/JSON</button>
+          <button type="button" class="tool-tile" data-tool="passgen">🔑 PassGen</button>
+          <button type="button" class="tool-tile" data-tool="voicecall">🎙️ Voice Room</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Session & Cross-Session Files Vault (Features 38, 58) -->
+      <div id="rightTabVault" class="tab-panel hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span style="font-size:0.78rem;font-weight:700;">Received & Sent Files</span>
+          <button type="button" id="downloadAllZipBtn" class="btn btn-primary" style="min-height:30px;padding:4px 9px;font-size:0.73rem;">
+            Download All (.ZIP)
+          </button>
+        </div>
+        <div id="vaultFilesList" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="system-event">No files transferred yet.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ========================================================================
+       MODALS: QR/Scanner, Settings, Whiteboard, Media Lightbox & Dynamic Tools
+       ======================================================================== -->
+
+  <!-- QR Share & Built-in Camera Scanner Modal (Features 5-7, 17) -->
+  <div id="qrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="QR Share and Scanner">
+    <div class="modal-dialog" style="max-width:460px;">
+      <div class="modal-header">
+        <span class="modal-title">Room QR & Camera Scanner</span>
+        <button type="button" class="icon-btn" data-close-modal="qrModal"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="modal-body" style="align-items:center;text-align:center;">
+        <div style="display:flex;gap:8px;width:100%;">
+          <button type="button" id="tabShowQrBtn" class="btn btn-primary" style="flex:1;">My Room QR</button>
+          <button type="button" id="tabScanQrBtn" class="btn" style="flex:1;">Scan Camera QR</button>
+        </div>
+
+        <div id="modalQrDisplayPane" style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;">
+          <div id="modalQrFrame" class="qr-frame">
+            <div id="modalQrCanvas"></div>
+          </div>
+          <div id="modalRoomLinkBox" class="qr-room-code selectable" style="width:100%;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+            <button type="button" id="modalCopyLinkBtn" class="btn btn-primary">Copy Link</button>
+            <button type="button" id="modalDownloadQrBtn" class="btn">Download PNG</button>
+            <button type="button" id="modalHighContrastQrBtn" class="btn">High Contrast</button>
+          </div>
+        </div>
+
+        <div id="modalQrScannerPane" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;">
+          <video id="qrScannerVideo" autoplay playsinline muted style="width:100%;max-height:260px;border-radius:var(--radius-md);background:#000;border:1px solid var(--accent);"></video>
+          <canvas id="qrScannerCanvas" class="hidden"></canvas>
+          <div id="qrScannerStatus" style="font-size:0.8rem;color:var(--text-secondary);">Point camera at a ZeroChat QR code</div>
+          <div style="display:flex;gap:6px;width:100%;">
+            <input type="text" id="manualRoomJoinInput" class="search-input" style="padding-left:12px;" placeholder="Or paste Room ID / URL manually..." />
+            <button type="button" id="manualRoomJoinBtn" class="btn btn-primary">Join</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings, Themes, Encryption, Storage & Shortcuts Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-dialog" style="max-width:680px;">
+      <div class="modal-header">
+        <span class="modal-title" data-i18n="settingsTitle">Preferences, Themes & Security</span>
+        <button type="button" class="icon-btn" data-close-modal="settingsModal"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="modal-body" id="settingsModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" id="resetSettingsBtn" class="btn btn-danger" style="margin-right:auto;">Reset Defaults</button>
+        <button type="button" class="btn btn-primary" data-close-modal="settingsModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Collaborative P2P Whiteboard Modal (Features 101, 115, 184) -->
+  <div id="whiteboardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Collaborative Whiteboard">
+    <div class="modal-dialog" style="max-width:860px;">
+      <div class="modal-header">
+        <span class="modal-title">🎨 Collaborative P2P Whiteboard</span>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <input type="color" id="wbColorPicker" value="#00f0ff" title="Pen Color" style="width:32px;height:32px;border:none;background:none;cursor:pointer;" />
+          <input type="range" id="wbBrushSize" min="2" max="24" value="4" title="Brush Size" style="width:80px;" />
+          <button type="button" id="wbLaserBtn" class="btn" style="min-height:30px;padding:4px 8px;font-size:0.75rem;">🔴 Laser</button>
+          <button type="button" id="wbEraserBtn" class="btn" style="min-height:30px;padding:4px 8px;font-size:0.75rem;">Eraser</button>
+          <button type="button" id="wbClearBtn" class="btn btn-danger" style="min-height:30px;padding:4px 8px;font-size:0.75rem;">Clear</button>
+          <button type="button" id="wbExportPngBtn" class="btn btn-primary" style="min-height:30px;padding:4px 8px;font-size:0.75rem;">Save PNG</button>
+          <button type="button" class="icon-btn" data-close-modal="whiteboardModal"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+        </div>
+      </div>
+      <div class="modal-body" style="padding:10px;background:#05070a;">
+        <canvas id="whiteboardCanvas" width="820" height="460" style="width:100%;height:420px;background:#000000;border:1px solid var(--border-strong);border-radius:var(--radius-md);touch-action:none;cursor:crosshair;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Media Lightbox & File Quick Preview Modal (Features 52-55) -->
+  <div id="mediaPreviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Media Preview">
+    <div class="modal-dialog" style="max-width:820px;">
+      <div class="modal-header">
+        <span id="mediaPreviewTitle" class="modal-title">File Preview</span>
+        <div style="display:flex;gap:8px;">
+          <a id="mediaPreviewDownloadBtn" class="btn btn-primary" download>Download</a>
+          <button type="button" class="icon-btn" data-close-modal="mediaPreviewModal"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+        </div>
+      </div>
+      <div id="mediaPreviewBody" class="modal-body" style="align-items:center;justify-content:center;min-height:240px;"></div>
+    </div>
+  </div>
+
+  <!-- Dynamic Collaboration Tool / WebRTC Inspector / Knock Approval Modal -->
+  <div id="dynamicToolModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Collaboration Tool">
+    <div class="modal-dialog" style="max-width:560px;">
+      <div class="modal-header">
+        <span id="dynamicToolTitle" class="modal-title">Tool</span>
+        <button type="button" class="icon-btn" data-close-modal="dynamicToolModal"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="dynamicToolBody" class="modal-body"></div>
+      <div id="dynamicToolFooter" class="modal-footer hidden"></div>
+    </div>
+  </div>
+
+  <!-- Emoji Picker Popover (Feature 73) -->
+  <div id="emojiPickerPopover" class="glass hidden" style="position:fixed;bottom:76px;left:64px;width:300px;max-height:260px;border-radius:var(--radius-lg);padding:10px;z-index:80;display:flex;flex-direction:column;gap:8px;box-shadow:0 16px 40px rgba(0,0,0,0.65);">
+    <input type="text" id="emojiSearchInput" class="search-input" style="padding-left:10px;height:30px;" placeholder="Search emoji..." />
+    <div id="emojiGrid" style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;overflow-y:auto;font-size:1.25rem;text-align:center;"></div>
+  </div>
+
+  <!-- Toast Notification Stack (Feature 165) -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Main ES6 Module Entrypoint (Feature 199) -->
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
