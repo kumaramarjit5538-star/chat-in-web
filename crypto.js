@@ -366,7 +366,6 @@ export class ZeroChatCryptoEngine {
       .replace(/"/g, '"')
       .replace(/'/g, ''');
   }
-
   /**
    * Validate external URLs to block javascript: or data: XSS execution
    * @param {string} url
